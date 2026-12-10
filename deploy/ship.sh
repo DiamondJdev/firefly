@@ -13,8 +13,8 @@ if [[ ! "$name" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?$ || ! -d "$build_dir" || ! -f 
   exit 2
 fi
 # Resolve against the caller's directory before moving to the repo root.
-build_dir=$(cd "$build_dir" && pwd)
-manifest="$(cd "$(dirname "$manifest")" && pwd)/$(basename "$manifest")"
+build_dir=$(realpath "$build_dir")
+manifest=$(realpath "$manifest")
 cd "$(dirname "$0")/.."
 
 tag=$(git rev-parse --short HEAD)
