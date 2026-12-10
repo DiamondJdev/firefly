@@ -85,6 +85,12 @@ test("ship builds arm64, imports, substitutes the image and rolls out once", () 
   assert.match(result.log, /sudo k3s kubectl rollout status deploy\/landing --timeout=120s/);
 });
 
+test("landing pins to the control node, the only one holding its image", () => {
+  const manifest = readFileSync(join(root, "deploy/landing.yaml"), "utf8");
+  assert.match(manifest, /imagePullPolicy: Never/);
+  assert.match(manifest, /\n {6}nodeSelector:\n {8}role: control\n/);
+});
+
 test("ship refuses a wrong architecture before SSH", () => {
   const result = runScript("deploy/ship.sh", ["landing", "frontend", "deploy/landing.yaml"], { ARCH: "amd64" });
   assert.notEqual(result.status, 0);
