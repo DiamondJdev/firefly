@@ -1,0 +1,131 @@
+# Hosting an app on Firefly
+
+Read this before you put a project on the cluster. It covers what works today. The `pf deploy` flow in the README and `docs/architecture.md` is planned and does not exist yet.
+
+## Which Pi your app goes on
+
+Every app goes on `firefly-pi`. There is no image registry yet, so `deploy/ship.sh` copies your image into `firefly-pi`'s containerd and nowhere else. A pod scheduled on any other node fails with `ErrImageNeverPull`.
+
+| Hostname | Status | Role today | Planned role | Put apps here? |
+|---|---|---|---|---|
+| `firefly-pi` | Live | k3s server (SQLite), Ethernet, Cloudflare Tunnel, every app | Same, plus registry, volumes on HDD 1, backups on HDD 2 | Yes |
+| `firefly-pi-2` | Live | k3s agent over Tailscale, label `serve=true` | Stateless app worker | Not until a registry exists |
+| `firefly-pi-3`, `firefly-pi-4` | Config only, not joined | None | Stateless app workers | No |
+| `firefly-pi-5` | Config only, not joined | None | Image builder, tainted `builder=true:NoSchedule` | Never |
+| `firefly-new` | Not a node | Hostname of the flashable bootstrap image | | No |
+
+The configs are in `nix/flake.nix`. The planned roles come from "Hardware roles" in `docs/architecture.md`.
+
+`firefly-pi-2` has no taint, so k3s will schedule your pod there unless you pin it. The template below pins it with `nodeSelector: role: control`, a label that `nix/k3s-server.nix` sets on `firefly-pi`.
+
+## Before you start
+
+- Your project has a Dockerfile that builds for `linux/arm64`. `ship.sh` refuses any other architecture.
+- The Pi 5 kernel uses 16K memory pages. Some arm64 binaries built with jemalloc for 4K pages crash at start, so check the pod's logs after the first deploy.
+- Docker Desktop is running on the machine that deploys, and it can SSH to `firefly-pi` over Tailscale.
+- You have a checkout of this repo. `ship.sh` runs from here, even when the app lives in another repo.
+- The owner approves each run. `ship.sh` and every `ssh firefly-pi` command reach the live server, and AGENTS.md requires approval for each one.
+
+## Deploy
+
+1. Pick a name: lowercase letters, digits and hyphens, unique on the cluster. It becomes the Deployment name, the image name and, usually, the subdomain.
+2. Save this manifest, replacing `myapp` and the port. Keep the word `IMAGE`, which `ship.sh` swaps for the built tag.
+
+   ```yaml
+   apiVersion: apps/v1
+   kind: Deployment
+   metadata:
+     name: myapp
+   spec:
+     replicas: 1
+     selector:
+       matchLabels:
+         app: myapp
+     template:
+       metadata:
+         labels:
+           app: myapp
+       spec:
+         nodeSelector:
+           role: control
+         containers:
+           - name: myapp
+             image: IMAGE
+             imagePullPolicy: Never
+             ports:
+               - containerPort: 3000
+             resources:
+               requests:
+                 memory: 128Mi
+                 cpu: 50m
+               limits:
+                 memory: 256Mi
+   ---
+   apiVersion: v1
+   kind: Service
+   metadata:
+     name: myapp
+   spec:
+     selector:
+       app: myapp
+     ports:
+       - port: 80
+         targetPort: 3000
+   ---
+   apiVersion: networking.k8s.io/v1
+   kind: Ingress
+   metadata:
+     name: myapp
+   spec:
+     ingressClassName: traefik
+     rules:
+       - host: myapp.diamondjdev.me
+         http:
+           paths:
+             - path: /
+               pathType: Prefix
+               backend:
+                 service:
+                   name: myapp
+                   port:
+                     number: 80
+   ```
+
+   Keep it in the app's own repo, for example `deploy/firefly.yaml`. `deploy/landing.yaml` is the same manifest for the landing page.
+3. From the root of this repo, with the owner's approval, run `ship.sh` with absolute paths to the app's build directory and manifest:
+
+   ```bash
+   deploy/ship.sh myapp /path/to/myapp /path/to/myapp/deploy/firefly.yaml
+   ```
+
+   It builds the image, imports it on `firefly-pi`, applies the manifest and waits up to two minutes for the rollout.
+4. Open `https://myapp.diamondjdev.me`. Cloudflare needs no change, because a wildcard record already sends every subdomain through the tunnel to Traefik.
+
+## Redeploying an app from another repo
+
+`ship.sh` tags the image with this repo's commit, not your app's. Until this repo gets a new commit, every build of your app gets the same tag, so `kubectl apply` sees no change and the old pod keeps running. After shipping a new build, restart the Deployment (this also needs approval):
+
+```bash
+ssh firefly-pi sudo k3s kubectl rollout restart deploy/myapp
+```
+
+The new pod starts from the image you just imported.
+
+## Limits
+
+- Hostnames stay one label deep: `myapp.diamondjdev.me` works and `myapp.pf.diamondjdev.me` fails HTTPS. The free certificate covers `*.diamondjdev.me` only.
+- `firefly-pi` has 8GB of RAM and runs everything, so keep requests and limits small. The landing page asks for 128Mi and is capped at 256Mi.
+- No USB drives are configured yet. A PersistentVolumeClaim lands on the SD card through k3s's bundled local-path provisioner, so don't keep anything there you can't lose.
+- There is no tooling for app secrets yet. Don't put secrets in the manifest. Ask the owner how to handle them.
+- k3s can garbage-collect imported images when the disk fills up. If a pod restarts with `ErrImageNeverPull`, run `ship.sh` again.
+
+## Checking on the app
+
+These read from the live server, so they need approval too:
+
+```bash
+ssh firefly-pi sudo k3s kubectl get pods -o wide -l app=myapp
+ssh firefly-pi sudo k3s kubectl logs deploy/myapp
+```
+
+The kubeconfig on the Pi is root-only, which is why every command uses `sudo k3s kubectl`.

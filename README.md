@@ -226,6 +226,8 @@ An always-on desktop can take over Pi 1's job later. The whole cluster is define
 
 ## Deploying an app
 
+This section is the plan. To host an app today, follow [docs/hosting-an-app.md](docs/hosting-an-app.md).
+
 Three front doors, one path. They all end with the API writing an `App` resource.
 
 <img src="docs/diagrams/one-push-flows-through-build-registry-and-operator.svg" alt="One push flows through build, registry and operator to a preview URL" width="100%">
