@@ -12,6 +12,9 @@ spec:
       labels:
         app: landing
     spec:
+      # ship.sh imports the image into firefly-pi only (no registry yet).
+      nodeSelector:
+        role: control
       containers:
         - name: landing
           image: IMAGE
