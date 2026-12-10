@@ -20,6 +20,7 @@ Read the doc for the area you touch before changing it. When two docs conflict, 
 | Rest of `README.md` | Public pitch of the target design | Target |
 | `docs/superpowers/plans/*.md` | Step-by-step implementation plans | History and intent. A plan is not proof the work landed; check the code. |
 | `docs/feedback.md`, `docs/feedback-resolutions.md` | November 2026 review and its ranked fix list | Snapshot and plan. Check the code for what landed. |
+| `docs/hosting-an-app.md` | Which Pi each app goes on, and how to deploy one today with `ship.sh` | Current. Read it before hosting another project. |
 | `frontend/README.md`, `frontend/DESIGN-AUDIT.md` | Landing page commands and design rules | Current for `frontend/` |
 
 Naming: the CLI is `firefly`, with a `pf` alias.
