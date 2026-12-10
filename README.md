@@ -95,7 +95,7 @@ With Docker Desktop running and SSH access to `firefly-pi` (its Tailscale name):
 deploy/ship.sh landing frontend deploy/landing.yaml
 ```
 
-The script builds an arm64 image, imports it into the Pi's containerd, applies the manifest and waits for rollout. Each invocation restarts the deployment, including unchanged tags. Dirty frontend builds get a timestamp suffix. The landing page is public at `https://landing.diamondjdev.me`. The reusable Wi-Fi image is built from `firefly-pi-image`, which leaves the tunnel out, so a fresh card boots without the tunnel secret.
+The script builds an arm64 image, imports it into the Pi's containerd, applies the manifest and waits for rollout. The tag is the short commit of the build directory's own Git repository, so apps from other repositories work too. Dirty builds get a timestamp suffix, and a build directory outside Git gets a `build-<timestamp>` tag. Shipping a clean, unchanged commit again leaves the running pod alone. The landing page is public at `https://landing.diamondjdev.me`. The reusable Wi-Fi image is built from `firefly-pi-image`, which leaves the tunnel out, so a fresh card boots without the tunnel secret.
 
 Images stay on this one node, and k3s can garbage-collect them under disk pressure. A second node needs a registry.
 
@@ -225,6 +225,8 @@ An always-on desktop can take over Pi 1's job later. The whole cluster is define
 ---
 
 ## Deploying an app
+
+This section is the plan. To host an app today, follow [docs/hosting-an-app.md](docs/hosting-an-app.md).
 
 Three front doors, one path. They all end with the API writing an `App` resource.
 

@@ -14,9 +14,13 @@ if [[ ! "$name" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?$ || ! -d "$build_dir" || ! -f 
   exit 2
 fi
 
-tag=$(git rev-parse --short HEAD)
-if [[ -n "$(git status --porcelain -- "$build_dir")" ]]; then
-  tag="$tag-dirty-$(date +%s)"
+# Tag from the build directory's own repository, which may not be this one.
+if tag=$(git -C "$build_dir" rev-parse --short HEAD 2>/dev/null); then
+  if [[ -n "$(git -C "$build_dir" status --porcelain -- .)" ]]; then
+    tag="$tag-dirty-$(date +%s)"
+  fi
+else
+  tag="build-$(date +%s)"
 fi
 image="firefly/$name:$tag"
 docker build --platform linux/arm64 -t "$image" "$build_dir"
