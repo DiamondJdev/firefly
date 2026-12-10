@@ -61,6 +61,7 @@
           firefly-pi = host "firefly-pi" [
             ./tunnel.nix
             ./hdd.nix
+            ./bt-serve.nix
             (import ./k3s-server.nix { inherit controlPlaneIp; })
           ];
           firefly-pi-2 = host "firefly-pi-2" [ worker ];

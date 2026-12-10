@@ -139,6 +139,10 @@ Then mount it in the Deployment's pod spec:
 
 Keep `replicas: 1`, because a local-path volume can't be shared between pods. Anything the app writes outside the volume, such as logs and temp files, stays on the SD card and is lost on redeploy.
 
+## Apps for the tailnet only
+
+An app with no login of its own must not get an Ingress, because every `*.diamondjdev.me` hostname is public through the tunnel. Run it with `hostNetwork: true`, bind it to `127.0.0.1`, and leave out the Service and Ingress. Point its probes at `host: 127.0.0.1`, since kubelet would otherwise probe the node's address. Then add a Tailscale Serve unit on the host, like `nix/bt-serve.nix`, which forwards tailnet HTTPS to that port. Use a port other than 80 and 443, which ServiceLB holds for Traefik. BT (`bt-assistant`, `deploy/firefly.yaml` in that repo) is the example.
+
 ## Limits
 
 - Hostnames stay one label deep: `myapp.diamondjdev.me` works and `myapp.pf.diamondjdev.me` fails HTTPS. The free certificate covers `*.diamondjdev.me` only.

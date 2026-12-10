@@ -114,6 +114,8 @@ class ClusterHostTests(unittest.TestCase):
               hddFsType = c.fileSystems."/mnt/hdd".fsType or null;
               hddOptions = c.fileSystems."/mnt/hdd".options or [ ];
               k3sMounts = c.systemd.services.k3s.unitConfig.RequiresMountsFor or null;
+              btServe = c.systemd.services.bt-tailscale-serve.script or null;
+              btServeStop = c.systemd.services.bt-tailscale-serve.preStop or null;
             }) hosts""",
         ], check=True, capture_output=True, text=True)
         cls.hosts = json.loads(result.stdout)
@@ -190,6 +192,15 @@ class ClusterHostTests(unittest.TestCase):
         self.assertIn("/mnt/hdd", str(self.hosts["firefly-pi"]["k3sMounts"]))
         for name in self.AGENTS:
             self.assertIsNone(self.hosts[name]["k3sMounts"])
+
+    def test_bt_is_served_on_the_tailnet_only(self):
+        # BT listens on firefly-pi's loopback; Tailscale Serve is its only way in.
+        server = self.hosts["firefly-pi"]
+        self.assertIn("serve --bg --https=8443 http://127.0.0.1:8080", server["btServe"])
+        self.assertIn("serve --https=8443 off", server["btServeStop"])
+        self.assertNotIn(8443, server["tcp"])
+        for name in self.AGENTS:
+            self.assertIsNone(self.hosts[name]["btServe"])
 
     def run_node_ip_script(self, directory, tailscale_body):
         tools = Path(directory) / "bin"
