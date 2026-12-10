@@ -112,7 +112,7 @@ ssh firefly-pi sudo k3s kubectl -n kube-system rollout restart deploy/local-path
 
 A drive powered over USB alone needs the Pi's 5A supply. `/proc/device-tree/chosen/power/max_current` reads `5000` on one.
 
-A k3s node takes `--node-label` flags only when it first registers. After rebuilding the server into a new cluster, check `kubectl get node firefly-pi --show-labels` and add a missing label with `kubectl label node`.
+After rebuilding the server, check that `kubectl get node firefly-pi --show-labels` lists `storage=hdd`, and add it with `kubectl label node` if it's missing.
 
 ### Landing image
 

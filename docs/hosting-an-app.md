@@ -149,7 +149,7 @@ Keep `replicas: 1`, because a local-path volume can't be shared between pods. An
 
 - Hostnames stay one label deep: `myapp.diamondjdev.me` works and `myapp.pf.diamondjdev.me` fails HTTPS. The free certificate covers `*.diamondjdev.me` only.
 - `firefly-pi` has 8GB of RAM and runs everything, so keep requests and limits small. The landing page asks for 128Mi and is capped at 256Mi.
-- Volumes have no backups. If the hard drive dies, their data is gone. If the drive is unplugged, k3s stays down and every app is offline until it's back.
+- Volumes have no backups. If the hard drive dies, their data is gone. If the drive is missing at boot, k3s stays down and every app is offline until it's back.
 - There is no tooling for app secrets yet. Don't put secrets in the manifest. Ask the owner how to handle them.
 - k3s can garbage-collect imported images when the disk fills up. If a pod restarts with `ErrImageNeverPull`, run `ship.sh` again.
 
