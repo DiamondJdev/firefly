@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 
 const root = resolve(import.meta.dirname, "..");
@@ -14,7 +14,7 @@ test("private Wi-Fi identities and images are ignored by Git", () => {
   }
 });
 
-function runScript(script, args = [], environment = {}) {
+function runScript(script, args = [], environment = {}, cwd = root) {
   const directory = mkdtempSync(join(tmpdir(), "firefly-deploy-"));
   const log = join(directory, "commands");
   const remoteHome = join(directory, "remote");
@@ -58,7 +58,7 @@ esac
   }
   try {
     const result = spawnSync("bash", [join(root, script), ...args], {
-      cwd: root,
+      cwd,
       encoding: "utf8",
       env: { ...process.env, ...environment, PATH: `${directory}/bin:${process.env.PATH}`, COMMAND_LOG: log, REMOTE_HOME: remoteHome },
       timeout: 10000,
@@ -80,7 +80,7 @@ test("ship requires three arguments before running commands", () => {
 test("ship builds arm64, imports, substitutes the image and rolls out once", () => {
   const result = runScript("deploy/ship.sh", ["landing", "frontend", "deploy/landing.yaml"]);
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.log, /docker build --platform linux\/arm64 -t firefly\/landing:abc1234 frontend/);
+  assert.match(result.log, /docker build --platform linux\/arm64 -t firefly\/landing:abc1234 \S*\/frontend$/m);
   assert.match(result.log, /images import -/);
   assert.match(result.log, /sudo k3s kubectl apply -f -/);
   assert.match(result.log, /image: firefly\/landing:abc1234/);
@@ -89,6 +89,17 @@ test("ship builds arm64, imports, substitutes the image and rolls out once", () 
   assert.match(result.log, /sudo k3s kubectl rollout status deploy\/landing --timeout=120s/);
 });
 
+test("ship resolves relative paths against the caller's directory", () => {
+  const app = mkdtempSync(join(tmpdir(), "firefly-app-"));
+  try {
+    writeFileSync(join(app, "k8s.yaml"), "image: IMAGE\n");
+    const result = runScript("deploy/ship.sh", ["myapp", ".", "k8s.yaml"], {}, app);
+    assert.equal(result.status, 0, result.stderr);
+    assert.ok(result.log.includes(`firefly/myapp:abc1234 /`) && result.log.includes(`${basename(app)}\n`), result.log);
+    assert.match(result.log, /image: firefly\/myapp:abc1234/);
+  } finally {
+    rmSync(app, { recursive: true, force: true });
+  }
 test("ship takes the tag and dirty state from the build directory's own repository", () => {
   const result = runScript("deploy/ship.sh", ["landing", "frontend", "deploy/landing.yaml"], { DIRTY: " M page.tsx" });
   assert.equal(result.status, 0, result.stderr);
