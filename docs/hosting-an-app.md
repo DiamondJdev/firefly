@@ -101,15 +101,9 @@ The configs are in `nix/flake.nix`. The planned roles come from "Hardware roles"
    It builds the image, imports it on `firefly-pi`, applies the manifest and waits up to two minutes for the rollout.
 4. Open `https://myapp.diamondjdev.me`. Cloudflare needs no change, because a wildcard record already sends every subdomain through the tunnel to Traefik.
 
-## Redeploying an app from another repo
+## Redeploying
 
-`ship.sh` tags the image with this repo's commit, not your app's. Until this repo gets a new commit, every build of your app gets the same tag, so `kubectl apply` sees no change and the old pod keeps running. After shipping a new build, restart the Deployment (this also needs approval):
-
-```bash
-ssh firefly-pi sudo k3s kubectl rollout restart deploy/myapp
-```
-
-The new pod starts from the image you just imported.
+Run the same `ship.sh` command again. It tags the image with your app repo's commit, adds a timestamp when that repo has uncommitted changes, and uses `build-<timestamp>` when the build directory isn't a Git repo. A new commit or a dirty tree gets a new tag, so the Deployment rolls out the new image. Shipping the same clean commit twice changes nothing.
 
 ## Storing data
 
