@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd "$(dirname "$0")/.."
 
 if [[ $# != 3 ]]; then
   printf 'Usage: %s <name> <build-dir> <manifest>\n' "$0" >&2
@@ -13,6 +12,10 @@ if [[ ! "$name" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?$ || ! -d "$build_dir" || ! -f 
   printf 'Use a lowercase app name, an existing build directory and a manifest file.\n' >&2
   exit 2
 fi
+# Resolve against the caller's directory before moving to the repo root.
+build_dir=$(cd "$build_dir" && pwd)
+manifest="$(cd "$(dirname "$manifest")" && pwd)/$(basename "$manifest")"
+cd "$(dirname "$0")/.."
 
 tag=$(git rev-parse --short HEAD)
 if [[ -n "$(git status --porcelain -- "$build_dir")" ]]; then

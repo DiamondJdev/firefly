@@ -23,7 +23,7 @@ The configs are in `nix/flake.nix`. The planned roles come from "Hardware roles"
 - Your project has a Dockerfile that builds for `linux/arm64`. `ship.sh` refuses any other architecture.
 - The Pi 5 kernel uses 16K memory pages. Some arm64 binaries built with jemalloc for 4K pages crash at start, so check the pod's logs after the first deploy.
 - Docker Desktop is running on the machine that deploys, and it can SSH to `firefly-pi` over Tailscale.
-- You have a checkout of this repo. `ship.sh` runs from here, even when the app lives in another repo.
+- You have a checkout of this repo. You can run its `deploy/ship.sh` from any directory, including your app's repo.
 - The owner approves each run. `ship.sh` and every `ssh firefly-pi` command reach the live server, and AGENTS.md requires approval for each one.
 
 ## Deploy
@@ -92,10 +92,10 @@ The configs are in `nix/flake.nix`. The planned roles come from "Hardware roles"
    ```
 
    Keep it in the app's own repo, for example `deploy/firefly.yaml`. `deploy/landing.yaml` is the same manifest for the landing page.
-3. From the root of this repo, with the owner's approval, run `ship.sh` with absolute paths to the app's build directory and manifest:
+3. From your app's repo, with the owner's approval, run this repo's `ship.sh` with the build directory and manifest. Relative paths resolve against the directory you run it from:
 
    ```bash
-   deploy/ship.sh myapp /path/to/myapp /path/to/myapp/deploy/firefly.yaml
+   /path/to/firefly/deploy/ship.sh myapp . deploy/firefly.yaml
    ```
 
    It builds the image, imports it on `firefly-pi`, applies the manifest and waits up to two minutes for the rollout.
