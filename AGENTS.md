@@ -6,6 +6,7 @@ The project is in its design phase. What runs today:
 
 - One Pi 5 (`firefly-pi`) running NixOS, single-node k3s, Tailscale, and a Cloudflare Tunnel that sends every `*.diamondjdev.me` request to Traefik.
 - The landing page (`frontend/`), shipped to that Pi as an arm64 image.
+- A USB hard drive on `firefly-pi`, mounted at `/mnt/hdd`, that holds every k3s volume. It has no backups.
 
 Everything else in the README and `docs/architecture.md` (operator, waker, builder, registry, previews, dashboard, CLI) is planned, not built.
 
@@ -33,6 +34,7 @@ Naming: the CLI is `firefly`, with a `pf` alias.
 | `nix/pi.nix` | Shared node config: Wi-Fi via sops, SSH, Avahi, Tailscale, firewall | |
 | `nix/k3s-server.nix`, `nix/k3s-agent.nix`, `nix/k3s-tailscale.nix` | k3s roles, with cluster traffic over Tailscale | |
 | `nix/tunnel.nix` | `cloudflared` wildcard tunnel, live Pi only | |
+| `nix/hdd.nix` | Hard drive mount and k3s volume path, live Pi only. k3s won't start without the drive. | |
 | `nix/.sops.yaml`, `nix/secrets.yaml`, `nix/tunnel-credentials.json`, `nix/k3s-agent-token.json` | sops recipients and encrypted secrets | |
 | `nix/deploy.sh [host]` | Copies tracked `nix/` files to a Pi (default `firefly-pi`) and runs `nixos-rebuild switch` for that host | |
 | `nix/build-image.sh`, `nix/prepare-image.py` | Build the private reusable Wi-Fi SD image into `.private/` | |

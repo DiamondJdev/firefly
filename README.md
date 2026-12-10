@@ -87,6 +87,33 @@ docker exec firefly-nix sh -c '
 '
 ```
 
+### Hard drive
+
+`firefly-pi` has one USB hard drive, labelled `firefly-hdd` and mounted at `/mnt/hdd` by `nix/hdd.nix`. Every k3s local-path volume lives under `/mnt/hdd/k3s-storage`, and the node carries the `storage=hdd` label. Nothing on the drive is backed up.
+
+k3s won't start without the drive, so volume data never falls back to the SD card. The Pi still boots and answers SSH. After plugging the drive back in, start k3s:
+
+```bash
+ssh firefly-pi sudo systemctl start k3s
+```
+
+To set up a replacement drive, confirm the device with `lsblk` first, because formatting erases it. Then format the whole disk:
+
+```bash
+ssh firefly-pi lsblk -o NAME,SIZE,MODEL,SERIAL,LABEL,MOUNTPOINTS
+ssh firefly-pi sudo mkfs.ext4 -F -L firefly-hdd /dev/sdX
+```
+
+The volume provisioner keeps the path it loaded at start. After changing `--default-local-storage-path`, restart it, or new volumes still land on the SD card:
+
+```bash
+ssh firefly-pi sudo k3s kubectl -n kube-system rollout restart deploy/local-path-provisioner
+```
+
+A drive powered over USB alone needs the Pi's 5A supply. `/proc/device-tree/chosen/power/max_current` reads `5000` on one.
+
+After rebuilding the server, check that `kubectl get node firefly-pi --show-labels` lists `storage=hdd`, and add it with `kubectl label node` if it's missing.
+
 ### Landing image
 
 With Docker Desktop running and SSH access to `firefly-pi` (its Tailscale name):

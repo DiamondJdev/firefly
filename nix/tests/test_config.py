@@ -110,6 +110,10 @@ class ClusterHostTests(unittest.TestCase):
               nodeIpScript = c.systemd.services.k3s.preStart or null;
               restart = c.systemd.services.k3s.serviceConfig.Restart or null;
               separateNodeIpUnit = c.systemd.services ? k3s-node-ip;
+              hddDevice = c.fileSystems."/mnt/hdd".device or null;
+              hddFsType = c.fileSystems."/mnt/hdd".fsType or null;
+              hddOptions = c.fileSystems."/mnt/hdd".options or [ ];
+              k3sMounts = c.systemd.services.k3s.unitConfig.RequiresMountsFor or null;
             }) hosts""",
         ], check=True, capture_output=True, text=True)
         cls.hosts = json.loads(result.stdout)
@@ -169,6 +173,23 @@ class ClusterHostTests(unittest.TestCase):
             self.assertIn("tailscale0", host["trusted"])
             self.assertIn("flannel.1", host["trusted"])
             self.assertFalse({6443, 10250} & set(host["tcp"]))
+
+    def test_volumes_live_on_the_hard_drive(self):
+        server = self.hosts["firefly-pi"]
+        self.assertEqual(server["hddDevice"], "/dev/disk/by-label/firefly-hdd")
+        self.assertEqual(server["hddFsType"], "ext4")
+        self.assertIn("nofail", server["hddOptions"])
+        self.assertIn("--default-local-storage-path=/mnt/hdd/k3s-storage", server["flags"])
+        self.assertIn("--node-label=storage=hdd", server["flags"])
+        for name in self.AGENTS:
+            self.assertIsNone(self.hosts[name]["hddDevice"])
+            self.assertFalse(any("storage" in flag for flag in self.hosts[name]["flags"]))
+
+    def test_k3s_waits_for_the_hard_drive(self):
+        # Without the drive, k3s must stay down rather than write volumes to the SD card.
+        self.assertIn("/mnt/hdd", str(self.hosts["firefly-pi"]["k3sMounts"]))
+        for name in self.AGENTS:
+            self.assertIsNone(self.hosts[name]["k3sMounts"])
 
     def run_node_ip_script(self, directory, tailscale_body):
         tools = Path(directory) / "bin"

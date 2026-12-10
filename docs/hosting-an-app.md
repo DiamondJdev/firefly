@@ -111,11 +111,45 @@ ssh firefly-pi sudo k3s kubectl rollout restart deploy/myapp
 
 The new pod starts from the image you just imported.
 
+## Storing data
+
+Mount a PersistentVolumeClaim for anything the app must keep. Volumes live on `firefly-pi`'s hard drive, so they survive pod restarts and redeploys. Nothing is backed up. Add the claim to the manifest:
+
+```yaml
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: myapp-data
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 5Gi
+```
+
+Then mount it in the Deployment's pod spec:
+
+```yaml
+        containers:
+          - name: myapp
+            volumeMounts:
+              - name: data
+                mountPath: /data
+        volumes:
+          - name: data
+            persistentVolumeClaim:
+              claimName: myapp-data
+```
+
+Keep `replicas: 1`, because a local-path volume can't be shared between pods. Anything the app writes outside the volume, such as logs and temp files, stays on the SD card and is lost on redeploy.
+
 ## Limits
 
 - Hostnames stay one label deep: `myapp.diamondjdev.me` works and `myapp.pf.diamondjdev.me` fails HTTPS. The free certificate covers `*.diamondjdev.me` only.
 - `firefly-pi` has 8GB of RAM and runs everything, so keep requests and limits small. The landing page asks for 128Mi and is capped at 256Mi.
-- No USB drives are configured yet. A PersistentVolumeClaim lands on the SD card through k3s's bundled local-path provisioner, so don't keep anything there you can't lose.
+- Volumes have no backups. If the hard drive dies, their data is gone. If the drive is missing at boot, k3s stays down and every app is offline until it's back.
 - There is no tooling for app secrets yet. Don't put secrets in the manifest. Ask the owner how to handle them.
 - k3s can garbage-collect imported images when the disk fills up. If a pod restarts with `ErrImageNeverPull`, run `ship.sh` again.
 

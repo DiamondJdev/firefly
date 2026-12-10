@@ -93,6 +93,8 @@ test("landing pins to the control node, the only one holding its image", () => {
   const manifest = readFileSync(join(root, "deploy/landing.yaml"), "utf8");
   assert.match(manifest, /imagePullPolicy: Never/);
   assert.match(manifest, /\n {6}nodeSelector:\n {8}role: control\n/);
+});
+
 test("ship resolves relative paths against the caller's directory", () => {
   const app = mkdtempSync(join(tmpdir(), "firefly-app-"));
   try {
@@ -104,18 +106,20 @@ test("ship resolves relative paths against the caller's directory", () => {
   } finally {
     rmSync(app, { recursive: true, force: true });
   }
+});
+
 test("ship takes the tag and dirty state from the build directory's own repository", () => {
   const result = runScript("deploy/ship.sh", ["landing", "frontend", "deploy/landing.yaml"], { DIRTY: " M page.tsx" });
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.log, /git -C frontend rev-parse --short HEAD/);
-  assert.match(result.log, /git -C frontend status --porcelain -- \./);
+  assert.match(result.log, /git -C \S*\/frontend rev-parse --short HEAD/);
+  assert.match(result.log, /git -C \S*\/frontend status --porcelain -- \./);
   assert.match(result.log, /firefly\/landing:abc1234-dirty-\d+/);
 });
 
 test("ship falls back to a timestamp tag when the build directory is not a Git repository", () => {
   const result = runScript("deploy/ship.sh", ["landing", "frontend", "deploy/landing.yaml"], { NO_REPO: "1" });
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.log, /docker build --platform linux\/arm64 -t firefly\/landing:build-\d+ frontend/);
+  assert.match(result.log, /docker build --platform linux\/arm64 -t firefly\/landing:build-\d+ \S*\/frontend$/m);
   assert.doesNotMatch(result.stderr, /fatal/);
 });
 
