@@ -13,6 +13,7 @@
 ## Decisions
 
 - **systemd unit, not a pod.** The unit doesn't need its own image in a registry, so it never depends on itself. It also starts before k3s and needs no k3s volume. It follows the host-service pattern of `nix/tunnel.nix` and `nix/bt-serve.nix`. Zot isn't in the pinned nixpkgs, so the module fetches the pinned release binary: `zot-linux-arm64-minimal` v2.1.24, about 88 MB, `sha256-bMHEmPBHOM42R3p2bMEMbOuR9kOpS4rXLlcjcG0pYto=` (GitHub's digest `6cc1c498…62da`). Minimal has no UI, search or sync. Garbage collection is in the core build.
+- **Found on hardware:** the release binary isn't static. It asks for `/lib/ld-linux-aarch64.so.1`, so the module runs `autoPatchelfHook` over it. `fetchurl` uses a flat hash to match GitHub's digest, because `executable = true` would hash the NAR instead. `ReadWritePaths` takes `-/mnt/hdd/zot`, because systemd refuses to set up the namespace while that directory is missing.
 - **Storage:** `/mnt/hdd/zot`, created in `preStart`. A tmpfiles rule could run before the slow drive mounts and write to the SD card. The unit has `RequiresMountsFor=/mnt/hdd`, like k3s.
 - **GC:** `gc = true`, `gcDelay = "1h"`, `gcInterval = "24h"`. GC removes unreferenced blobs. It does not delete old tags, and each ship adds one. Tag retention is left out for now and listed as a limit.
 - **Memory:** `MemoryMax=384M`. Architecture budgets 1 GB for Zot, VictoriaMetrics and VictoriaLogs together.
