@@ -31,10 +31,12 @@
       for _ in $(seq 14); do
         [ -e /dev/disk/by-label/firefly-hdd ] && exit 0
         for disk in /sys/block/sd*; do
-          [ -e "$disk/size" ] && [ "$(cat "$disk/size")" = 0 ] && echo 1 > "$disk/device/rescan"
+          if [ -e "$disk/size" ] && [ "$(cat "$disk/size")" = 0 ]; then
+            echo 1 > "$disk/device/rescan" || true
+          fi
         done
         udevadm trigger --action=change --subsystem-match=block
-        udevadm settle --timeout=10
+        udevadm settle --timeout=10 || true
         sleep 10
       done
       echo "firefly-hdd never appeared; check the drive's cable and power" >&2
