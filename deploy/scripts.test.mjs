@@ -39,7 +39,7 @@ case '${command}' in
   docker)
     case "$1" in
       image) echo "\${ARCH:-arm64}" ;;
-      save) printf 'image bytes' ;;
+      push) exit "\${PUSH_STATUS:-0}" ;;
     esac ;;
   ssh)
     if [[ "\${REMOTE_COPY:-0}" == 1 && "$*" == *tar*-x* ]]; then
@@ -52,7 +52,7 @@ case '${command}' in
       if [[ "\${POLL_FAILURE:-0}" == 1 && ! -f "$COMMAND_LOG.poll" ]]; then touch "$COMMAND_LOG.poll"; exit 255; fi
       printf '%s\\n' "\${SWITCH_STATUS:-0}"
     fi
-    if [[ "$*" == *images*import* ]]; then exit "\${IMPORT_STATUS:-0}"; fi ;;
+    ;;
 esac
 `, { mode: 0o755 });
   }
@@ -77,21 +77,24 @@ test("ship requires three arguments before running commands", () => {
   assert.equal(result.log, "");
 });
 
-test("ship builds arm64, imports, substitutes the image and rolls out once", () => {
+const registry = "firefly-pi.tail868a2f.ts.net:5443";
+
+test("ship builds arm64, pushes to the registry, substitutes the image and rolls out once", () => {
   const result = runScript("deploy/ship.sh", ["landing", "frontend", "deploy/landing.yaml"]);
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.log, /docker build --platform linux\/arm64 -t firefly\/landing:abc1234 \S*\/frontend$/m);
-  assert.match(result.log, /images import -/);
+  assert.ok(result.log.includes(`docker build --platform linux/arm64 -t ${registry}/firefly/landing:abc1234 `), result.log);
+  assert.ok(result.log.includes(`docker push ${registry}/firefly/landing:abc1234\n`), result.log);
+  assert.doesNotMatch(result.log, /images import|docker save/);
   assert.match(result.log, /sudo k3s kubectl apply -f -/);
-  assert.match(result.log, /image: firefly\/landing:abc1234/);
+  assert.ok(result.log.includes(`image: ${registry}/firefly/landing:abc1234\n`), result.log);
   assert.doesNotMatch(result.log, /image: IMAGE/);
   assert.doesNotMatch(result.log, /rollout restart/);
   assert.match(result.log, /sudo k3s kubectl rollout status deploy\/landing --timeout=120s/);
 });
 
-test("landing pins to the control node, the only one holding its image", () => {
+test("landing pulls from the registry and stays on the control node", () => {
   const manifest = readFileSync(join(root, "deploy/landing.yaml"), "utf8");
-  assert.match(manifest, /imagePullPolicy: Never/);
+  assert.match(manifest, /imagePullPolicy: IfNotPresent/);
   assert.match(manifest, /\n {6}nodeSelector:\n {8}role: control\n/);
 });
 
@@ -101,8 +104,8 @@ test("ship resolves relative paths against the caller's directory", () => {
     writeFileSync(join(app, "k8s.yaml"), "image: IMAGE\n");
     const result = runScript("deploy/ship.sh", ["myapp", ".", "k8s.yaml"], {}, app);
     assert.equal(result.status, 0, result.stderr);
-    assert.ok(result.log.includes(`firefly/myapp:abc1234 /`) && result.log.includes(`${basename(app)}\n`), result.log);
-    assert.match(result.log, /image: firefly\/myapp:abc1234/);
+    assert.ok(result.log.includes(`${registry}/firefly/myapp:abc1234 /`) && result.log.includes(`${basename(app)}\n`), result.log);
+    assert.ok(result.log.includes(`image: ${registry}/firefly/myapp:abc1234`), result.log);
   } finally {
     rmSync(app, { recursive: true, force: true });
   }
@@ -119,7 +122,7 @@ test("ship takes the tag and dirty state from the build directory's own reposito
 test("ship falls back to a timestamp tag when the build directory is not a Git repository", () => {
   const result = runScript("deploy/ship.sh", ["landing", "frontend", "deploy/landing.yaml"], { NO_REPO: "1" });
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.log, /docker build --platform linux\/arm64 -t firefly\/landing:build-\d+ \S*\/frontend$/m);
+  assert.match(result.log, /docker build --platform linux\/arm64 -t \S+:5443\/firefly\/landing:build-\d+ \S*\/frontend$/m);
   assert.doesNotMatch(result.stderr, /fatal/);
 });
 
@@ -130,8 +133,8 @@ test("ship refuses a wrong architecture before SSH", () => {
   assert.doesNotMatch(result.log, /ssh /);
 });
 
-test("ship tags a dirty build and stops if import fails", () => {
-  const result = runScript("deploy/ship.sh", ["landing", "frontend", "deploy/landing.yaml"], { DIRTY: " M frontend/app/page.tsx", IMPORT_STATUS: "1" });
+test("ship tags a dirty build and stops if the push fails", () => {
+  const result = runScript("deploy/ship.sh", ["landing", "frontend", "deploy/landing.yaml"], { DIRTY: " M frontend/app/page.tsx", PUSH_STATUS: "1" });
   assert.notEqual(result.status, 0);
   assert.match(result.log, /firefly\/landing:abc1234-dirty-\d+/);
   assert.doesNotMatch(result.log, /kubectl apply/);

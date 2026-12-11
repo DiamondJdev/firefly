@@ -116,15 +116,25 @@ After rebuilding the server, check that `kubectl get node firefly-pi --show-labe
 
 ### Landing image
 
-With Docker Desktop running and SSH access to `firefly-pi` (its Tailscale name):
+With Docker Desktop running, the Mac on the tailnet, and SSH access to `firefly-pi` (its Tailscale name):
 
 ```bash
 deploy/ship.sh landing frontend deploy/landing.yaml
 ```
 
-The script builds an arm64 image, imports it into the Pi's containerd, applies the manifest and waits for rollout. The tag is the short commit of the build directory's own Git repository, so apps from other repositories work too. Dirty builds get a timestamp suffix, and a build directory outside Git gets a `build-<timestamp>` tag. Shipping a clean, unchanged commit again leaves the running pod alone. The landing page is public at `https://landing.diamondjdev.me`. The reusable Wi-Fi image is built from `firefly-pi-image`, which leaves the tunnel out, so a fresh card boots without the tunnel secret.
+The script builds an arm64 image, pushes it to the registry on `firefly-pi`, applies the manifest and waits for rollout. The tag is the short commit of the build directory's own Git repository, so apps from other repositories work too. Dirty builds get a timestamp suffix, and a build directory outside Git gets a `build-<timestamp>` tag. Shipping a clean, unchanged commit again leaves the running pod alone. The landing page is public at `https://landing.diamondjdev.me`. The reusable Wi-Fi image is built from `firefly-pi-image`, which leaves the tunnel out, so a fresh card boots without the tunnel secret.
 
-Images stay on this one node, and k3s can garbage-collect them under disk pressure. A second node needs a registry.
+### Image registry
+
+`nix/zot.nix` runs Zot on `firefly-pi` as a systemd service, not a pod, so it never depends on its own image. It listens on `127.0.0.1:5000` and keeps its blobs in `/mnt/hdd/zot`. Like k3s, it stays down when the hard drive is missing. Tailscale Serve publishes it at `https://firefly-pi.tail868a2f.ts.net:5443` with a real certificate, so Docker needs no insecure-registry setting. `/etc/rancher/k3s/registries.yaml` points k3s on `firefly-pi` at the loopback port for that name. Agents would pull through Serve; no agent has tried yet.
+
+A push sends only the layers the registry doesn't have, and k3s can pull an image again after garbage-collecting it. There is no auth: anyone on the tailnet can push and pull, which is why outside users wait for registry auth (Batch 6, D3). Zot's daily GC removes blobs that no tag references. It keeps every tag, and each ship adds one, so the store grows until tag retention is added.
+
+Check it from the Mac:
+
+```bash
+curl -s https://firefly-pi.tail868a2f.ts.net:5443/v2/_catalog
+```
 
 ### Public URLs
 

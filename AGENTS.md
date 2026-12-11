@@ -7,8 +7,9 @@ The project is in its design phase. What runs today:
 - One Pi 5 (`firefly-pi`) running NixOS, single-node k3s, Tailscale, and a Cloudflare Tunnel that sends every `*.diamondjdev.me` request to Traefik.
 - The landing page (`frontend/`), shipped to that Pi as an arm64 image.
 - A USB hard drive on `firefly-pi`, mounted at `/mnt/hdd`, that holds every k3s volume. It has no backups.
+- A Zot image registry on `firefly-pi`, tailnet only, with no auth. `ship.sh` pushes to it.
 
-Everything else in the README and `docs/architecture.md` (operator, waker, builder, registry, previews, dashboard, CLI) is planned, not built.
+Everything else in the README and `docs/architecture.md` (operator, waker, builder, previews, dashboard, CLI) is planned, not built.
 
 ## Documentation map
 
@@ -35,12 +36,13 @@ Naming: the CLI is `firefly`, with a `pf` alias.
 | `nix/k3s-server.nix`, `nix/k3s-agent.nix`, `nix/k3s-tailscale.nix` | k3s roles, with cluster traffic over Tailscale | |
 | `nix/tunnel.nix` | `cloudflared` wildcard tunnel, live Pi only | |
 | `nix/hdd.nix` | Hard drive mount and k3s volume path, live Pi only. k3s won't start without the drive. `hdd-rescan` brings up a drive that was still spinning up when the kernel probed it. | |
+| `nix/zot.nix` | Zot registry, live Pi only: a systemd service on `127.0.0.1:5000` with blobs in `/mnt/hdd/zot`, Tailscale Serve on 5443, and k3s's `registries.yaml` mirror to loopback | |
 | `nix/bt-serve.nix` | Tailscale Serve for BT (bt-assistant), live Pi only: tailnet HTTPS on 8443 to the pod's `127.0.0.1:8080`. BT has no Ingress. | |
 | `nix/.sops.yaml`, `nix/secrets.yaml`, `nix/tunnel-credentials.json`, `nix/k3s-agent-token.json` | sops recipients and encrypted secrets | |
 | `nix/deploy.sh [host]` | Copies tracked `nix/` files to a Pi (default `firefly-pi`) and runs `nixos-rebuild switch` for that host | |
 | `nix/build-image.sh`, `nix/prepare-image.py` | Build the private reusable Wi-Fi SD image into `.private/` | |
 | `nix/tests/` | Python unittest (runs in the `firefly-nix` builder container) and Node script tests | See README "Reusable Wi-Fi image" |
-| `deploy/ship.sh`, `deploy/landing.yaml` | Build an arm64 image, import it into the Pi's containerd, apply the manifest | `node --test deploy/scripts.test.mjs nix/tests/build-image.test.mjs` (repo root) |
+| `deploy/ship.sh`, `deploy/landing.yaml` | Build an arm64 image, push it to `firefly-pi.tail868a2f.ts.net:5443`, apply the manifest | `node --test deploy/scripts.test.mjs nix/tests/build-image.test.mjs` (repo root) |
 | `frontend/app/` | Next.js 16 landing page, one route (`page.tsx`), npm | `npm run typecheck`, `npm test`, `npm run build` |
 | `.github/workflows/ci.yml` | CI on PRs and `main`: frontend typecheck, build and tests; deploy and Nix script tests | |
 | `CLI/` | Empty placeholder for the `firefly` CLI | |
@@ -77,7 +79,8 @@ Nix:
 Apps and URLs:
 
 - Keep public hostnames one label deep (`app.diamondjdev.me`, `app-pr-3.diamondjdev.me`). The free certificate does not cover `a.b.diamondjdev.me`.
-- Ship arm64 images only. `ship.sh` refuses anything else, and there is no registry yet.
+- Ship arm64 images only. `ship.sh` refuses anything else.
+- Keep the registry off the LAN and the tunnel: no Ingress, and 5000 and 5443 stay out of `allowedTCPPorts`. It has no auth until Batch 6.
 
 Code:
 

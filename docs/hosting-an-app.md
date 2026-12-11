@@ -4,12 +4,12 @@ Read this before you put a project on the cluster. It covers what works today. T
 
 ## Which Pi your app goes on
 
-Every app goes on `firefly-pi`. There is no image registry yet, so `deploy/ship.sh` copies your image into `firefly-pi`'s containerd and nowhere else. A pod scheduled on any other node fails with `ErrImageNeverPull`.
+Every app goes on `firefly-pi` for now. `deploy/ship.sh` pushes your image to the Zot registry on `firefly-pi` (`firefly-pi.tail868a2f.ts.net:5443`), and k3s pulls it from there. Other nodes should be able to pull through Tailscale Serve, but none has tried yet, so keep pinning apps to `firefly-pi`.
 
 | Hostname | Status | Role today | Planned role | Put apps here? |
 |---|---|---|---|---|
-| `firefly-pi` | Live | k3s server (SQLite), Ethernet, Cloudflare Tunnel, every app | Same, plus registry, volumes on HDD 1, backups on HDD 2 | Yes |
-| `firefly-pi-2` | Live | k3s agent over Tailscale, label `serve=true` | Stateless app worker | Not until a registry exists |
+| `firefly-pi` | Live | k3s server (SQLite), Ethernet, Cloudflare Tunnel, Zot registry, volumes on HDD 1, every app | Same, plus backups on HDD 2 | Yes |
+| `firefly-pi-2` | Live | k3s agent over Tailscale, label `serve=true` | Stateless app worker | Not until a pull from the registry is tested |
 | `firefly-pi-3`, `firefly-pi-4` | Config only, not joined | None | Stateless app workers | No |
 | `firefly-pi-5` | Config only, not joined | None | Image builder, tainted `builder=true:NoSchedule` | Never |
 | `firefly-new` | Not a node | Hostname of the flashable bootstrap image | | No |
@@ -22,7 +22,7 @@ The configs are in `nix/flake.nix`. The planned roles come from "Hardware roles"
 
 - Your project has a Dockerfile that builds for `linux/arm64`. `ship.sh` refuses any other architecture.
 - The Pi 5 kernel uses 16K memory pages. Some arm64 binaries built with jemalloc for 4K pages crash at start, so check the pod's logs after the first deploy.
-- Docker Desktop is running on the machine that deploys, and it can SSH to `firefly-pi` over Tailscale.
+- Docker Desktop is running on the machine that deploys, which is on the tailnet and can SSH to `firefly-pi`.
 - You have a checkout of this repo. You can run its `deploy/ship.sh` from any directory, including your app's repo.
 - The owner approves each run. `ship.sh` and every `ssh firefly-pi` command reach the live server, and AGENTS.md requires approval for each one.
 
@@ -51,7 +51,7 @@ The configs are in `nix/flake.nix`. The planned roles come from "Hardware roles"
          containers:
            - name: myapp
              image: IMAGE
-             imagePullPolicy: Never
+             imagePullPolicy: IfNotPresent
              ports:
                - containerPort: 3000
              resources:
@@ -98,7 +98,7 @@ The configs are in `nix/flake.nix`. The planned roles come from "Hardware roles"
    /path/to/firefly/deploy/ship.sh myapp . deploy/firefly.yaml
    ```
 
-   It builds the image, imports it on `firefly-pi`, applies the manifest and waits up to two minutes for the rollout.
+   It builds the image, pushes it to the registry, applies the manifest and waits up to two minutes for the rollout.
 4. Open `https://myapp.diamondjdev.me`. Cloudflare needs no change, because a wildcard record already sends every subdomain through the tunnel to Traefik.
 
 ## Redeploying
@@ -149,7 +149,7 @@ An app with no login of its own must not get an Ingress, because every `*.diamon
 - `firefly-pi` has 8GB of RAM and runs everything, so keep requests and limits small. The landing page asks for 128Mi and is capped at 256Mi.
 - Volumes have no backups. If the hard drive dies, their data is gone. If the drive is missing at boot, k3s stays down and every app is offline until it's back.
 - There is no tooling for app secrets yet. Don't put secrets in the manifest. Ask the owner how to handle them.
-- k3s can garbage-collect imported images when the disk fills up. If a pod restarts with `ErrImageNeverPull`, run `ship.sh` again.
+- The registry is tailnet only with no auth, and it keeps every tag you push. A redeploy sends only the layers that changed.
 
 ## Checking on the app
 

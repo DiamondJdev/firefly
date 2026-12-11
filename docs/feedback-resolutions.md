@@ -40,7 +40,7 @@ The fixes are grouped into 6 batches, most urgent first. Time estimates assume y
 ## Batch 5: Rebuild and build the platform (in the review's E order, a weekend for step 1)
 
 1. Per-host flake configs with a unique `networking.hostName` each, which also fixes the "same hostname" nit. Put the k3s join token in its own sops file, without the `wifi-image` recipient.
-2. Zot registry on the desktop, and point `ship.sh` at it.
+2. Zot registry on `firefly-pi` (no desktop yet), and point `ship.sh` at it.
 3. `App` CRD plus the Rust operator: image and host in; Deployment, Service and Ingress out.
 4. Build job from a git URL, then a GitHub App webhook into a new `api/`. The API verifies webhook signatures and the Access JWT.
 
