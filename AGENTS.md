@@ -4,7 +4,8 @@ Phoenix Firefly is a self-hosted platform-as-a-service: push a Dockerfile, get a
 
 The project is in its design phase. What runs today:
 
-- One Pi 5 (`firefly-pi`) running NixOS, single-node k3s, Tailscale, and a Cloudflare Tunnel that sends every `*.diamondjdev.me` request to Traefik.
+- Pi #1 (`firefly-pi`) running NixOS, the k3s server, Tailscale, and a Cloudflare Tunnel that sends every `*.diamondjdev.me` request to Traefik.
+- Pi #2 (`firefly-pi-2`) joined as a stateless k3s agent over Tailscale. Pis #3 to #5 have configurations but are not joined yet.
 - The landing page (`frontend/`), shipped to that Pi as an arm64 image.
 - A USB hard drive on `firefly-pi`, mounted at `/mnt/hdd`, that holds every k3s volume. It has no backups.
 - A Zot image registry on `firefly-pi`, tailnet only, with no auth. `ship.sh` pushes to it.
@@ -64,6 +65,7 @@ Live infrastructure:
 - Deploy `firefly-pi` to one Pi only. A second Pi on the same tunnel takes a share of public traffic on a separate cluster.
 - Before deploying to a reflashed card, rewrap its secret files for its new host key. README covers `firefly-pi` ("Before the first deploy to a reflashed card") and agents ("Adding an agent Pi").
 - Log in to Tailscale before deploying a node. k3s will not start without a Tailscale address.
+- For SD-card recovery on macOS, verify the disk number and keep the Linux partition unmounted. Use the buffered `/dev/diskNs2` with `e2fsck`; `/dev/rdiskNs2` produced `Error writing file system info: Invalid argument` during Pi #2's repair. Get approval for repairs and the backup decision, then verify with `e2fsck -fn` before booting.
 
 Secrets:
 
