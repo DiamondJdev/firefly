@@ -34,7 +34,7 @@ Naming: the CLI is `firefly`, with a `pf` alias.
 | `nix/pi.nix` | Shared node config: Wi-Fi via sops, SSH, Avahi, Tailscale, firewall | |
 | `nix/k3s-server.nix`, `nix/k3s-agent.nix`, `nix/k3s-tailscale.nix` | k3s roles, with cluster traffic over Tailscale | |
 | `nix/tunnel.nix` | `cloudflared` wildcard tunnel, live Pi only | |
-| `nix/hdd.nix` | Hard drive mount and k3s volume path, live Pi only. k3s won't start without the drive. | |
+| `nix/hdd.nix` | Hard drive mount and k3s volume path, live Pi only. k3s won't start without the drive. `hdd-rescan` brings up a drive that was still spinning up when the kernel probed it. | |
 | `nix/bt-serve.nix` | Tailscale Serve for BT (bt-assistant), live Pi only: tailnet HTTPS on 8443 to the pod's `127.0.0.1:8080`. BT has no Ingress. | |
 | `nix/.sops.yaml`, `nix/secrets.yaml`, `nix/tunnel-credentials.json`, `nix/k3s-agent-token.json` | sops recipients and encrypted secrets | |
 | `nix/deploy.sh [host]` | Copies tracked `nix/` files to a Pi (default `firefly-pi`) and runs `nixos-rebuild switch` for that host | |

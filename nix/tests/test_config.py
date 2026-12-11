@@ -116,6 +116,9 @@ class ClusterHostTests(unittest.TestCase):
               k3sMounts = c.systemd.services.k3s.unitConfig.RequiresMountsFor or null;
               btServe = c.systemd.services.bt-tailscale-serve.script or null;
               btServeStop = c.systemd.services.bt-tailscale-serve.preStop or null;
+              hddRescan = c.systemd.services.hdd-rescan.script or null;
+              hddRescanBefore = c.systemd.services.hdd-rescan.before or [ ];
+              hddRescanWantedBy = c.systemd.services.hdd-rescan.wantedBy or [ ];
             }) hosts""",
         ], check=True, capture_output=True, text=True)
         cls.hosts = json.loads(result.stdout)
@@ -186,6 +189,17 @@ class ClusterHostTests(unittest.TestCase):
         for name in self.AGENTS:
             self.assertIsNone(self.hosts[name]["hddDevice"])
             self.assertFalse(any("storage" in flag for flag in self.hosts[name]["flags"]))
+
+    def test_a_slow_drive_is_rescanned_before_the_mount_gives_up(self):
+        # A cold boot left the drive "becoming ready" past the kernel's spin-up wait, attached as 0 bytes.
+        server = self.hosts["firefly-pi"]
+        self.assertIn("x-systemd.device-timeout=5min", server["hddOptions"])
+        self.assertIn("rescan", server["hddRescan"])
+        self.assertIn("udevadm trigger", server["hddRescan"])
+        self.assertIn("mnt-hdd.mount", server["hddRescanBefore"])
+        self.assertIn("mnt-hdd.mount", server["hddRescanWantedBy"])
+        for name in self.AGENTS:
+            self.assertIsNone(self.hosts[name]["hddRescan"])
 
     def test_k3s_waits_for_the_hard_drive(self):
         # Without the drive, k3s must stay down rather than write volumes to the SD card.

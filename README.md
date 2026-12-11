@@ -89,7 +89,7 @@ docker exec firefly-nix sh -c '
 
 ### Hard drive
 
-`firefly-pi` has one USB hard drive, labelled `firefly-hdd` and mounted at `/mnt/hdd` by `nix/hdd.nix`. Every k3s local-path volume lives under `/mnt/hdd/k3s-storage`, and the node carries the `storage=hdd` label. Nothing on the drive is backed up.
+`firefly-pi` has one USB hard drive, labelled `firefly-hdd` and mounted at `/mnt/hdd` by `nix/hdd.nix`. Every k3s local-path volume lives under `/mnt/hdd/k3s-storage`, and the node carries the `storage=hdd` label. Nothing on the drive is backed up. On a cold boot the drive can still be spinning up when the kernel probes it, and the kernel then sees it as empty. The `hdd-rescan` unit rescans it until its label appears, for up to five minutes. If it never does, `/mnt/hdd` stays unmounted and k3s stays down.
 
 k3s won't start without the drive, so volume data never falls back to the SD card. The Pi still boots and answers SSH. After plugging the drive back in, start k3s:
 
