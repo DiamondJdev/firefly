@@ -12,13 +12,13 @@ spec:
       labels:
         app: landing
     spec:
-      # ship.sh imports the image into firefly-pi only (no registry yet).
+      # Any node can pull from the registry, but only firefly-pi has been tested.
       nodeSelector:
         role: control
       containers:
         - name: landing
           image: IMAGE
-          imagePullPolicy: Never
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 3000
           resources:

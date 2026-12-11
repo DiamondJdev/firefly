@@ -25,7 +25,9 @@ if tag=$(git -C "$build_dir" rev-parse --short HEAD 2>/dev/null); then
 else
   tag="build-$(date +%s)"
 fi
-image="firefly/$name:$tag"
+# Zot on firefly-pi, tailnet only (nix/zot.nix).
+registry=firefly-pi.tail868a2f.ts.net:5443
+image="$registry/firefly/$name:$tag"
 docker build --platform linux/arm64 -t "$image" "$build_dir"
 architecture=$(docker image inspect -f '{{.Architecture}}' "$image")
 if [[ "$architecture" != arm64 ]]; then
@@ -33,7 +35,9 @@ if [[ "$architecture" != arm64 ]]; then
   exit 1
 fi
 
+# Sends only the layers the registry lacks.
+docker push "$image"
+
 ssh_options=(-o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=5 -o ServerAliveCountMax=3)
-docker save "$image" | ssh "${ssh_options[@]}" firefly-pi sudo k3s ctr images import -
 sed "s|IMAGE|$image|g" "$manifest" | ssh "${ssh_options[@]}" firefly-pi sudo k3s kubectl apply -f -
 ssh "${ssh_options[@]}" firefly-pi sudo k3s kubectl rollout status "deploy/$name" --timeout=120s
