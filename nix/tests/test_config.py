@@ -119,6 +119,15 @@ class ClusterHostTests(unittest.TestCase):
               hddRescan = c.systemd.services.hdd-rescan.script or null;
               hddRescanBefore = c.systemd.services.hdd-rescan.before or [ ];
               hddRescanWantedBy = c.systemd.services.hdd-rescan.wantedBy or [ ];
+              zotExec = c.systemd.services.zot.serviceConfig.ExecStart or null;
+              zotMounts = c.systemd.services.zot.unitConfig.RequiresMountsFor or null;
+              zotConfig = c.environment.etc."zot/config.json".text or null;
+              zotServe = c.systemd.services.zot-tailscale-serve.script or null;
+              zotServeStop = c.systemd.services.zot-tailscale-serve.preStop or null;
+              registries = c.environment.etc."rancher/k3s/registries.yaml".text or null;
+              k3sWants = c.systemd.services.k3s.wants or [ ];
+              k3sAfter = c.systemd.services.k3s.after or [ ];
+              k3sRequires = c.systemd.services.k3s.requires or [ ];
             }) hosts""",
         ], check=True, capture_output=True, text=True)
         cls.hosts = json.loads(result.stdout)
@@ -215,6 +224,34 @@ class ClusterHostTests(unittest.TestCase):
         self.assertNotIn(8443, server["tcp"])
         for name in self.AGENTS:
             self.assertIsNone(self.hosts[name]["btServe"])
+
+    def test_registry_runs_on_the_control_plane_only(self):
+        server = self.hosts["firefly-pi"]
+        self.assertIn("serve /etc/zot/config.json", server["zotExec"])
+        config = json.loads(server["zotConfig"])
+        self.assertEqual(config["http"], {"address": "127.0.0.1", "port": "5000"})
+        self.assertEqual(config["storage"]["rootDirectory"], "/mnt/hdd/zot")
+        self.assertIs(config["storage"]["gc"], True)
+        # Like k3s, Zot stays down rather than write blobs to the SD card.
+        self.assertIn("/mnt/hdd", str(server["zotMounts"]))
+        for name in self.AGENTS:
+            self.assertIsNone(self.hosts[name]["zotExec"])
+            self.assertIsNone(self.hosts[name]["registries"])
+
+    def test_registry_is_served_on_the_tailnet_only(self):
+        server = self.hosts["firefly-pi"]
+        self.assertIn("serve --bg --https=5443 http://127.0.0.1:5000", server["zotServe"])
+        self.assertIn("serve --https=5443 off", server["zotServeStop"])
+        self.assertFalse({5000, 5443} & set(server["tcp"]))
+
+    def test_k3s_pulls_the_registry_over_loopback(self):
+        server = self.hosts["firefly-pi"]
+        self.assertIn('"firefly-pi.tail868a2f.ts.net:5443"', server["registries"])
+        self.assertIn('"http://127.0.0.1:5000"', server["registries"])
+        # A Zot crash must not take the cluster down with it.
+        self.assertIn("zot.service", server["k3sWants"])
+        self.assertIn("zot.service", server["k3sAfter"])
+        self.assertNotIn("zot.service", server["k3sRequires"])
 
     def run_node_ip_script(self, directory, tailscale_body):
         tools = Path(directory) / "bin"
