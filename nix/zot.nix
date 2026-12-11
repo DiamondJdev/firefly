@@ -6,11 +6,12 @@ let
   registry = "firefly-pi.tail868a2f.ts.net:5443";
   storage = "/mnt/hdd/zot";
   # Zot isn't in the pinned nixpkgs. The minimal build has no UI, search or sync; GC is core.
-  zot = pkgs.fetchurl {
+  # Flat hash, so it matches the sha256 GitHub publishes for the asset (executable = true would hash the NAR).
+  zotBinary = pkgs.fetchurl {
     url = "https://github.com/project-zot/zot/releases/download/v2.1.24/zot-linux-arm64-minimal";
     hash = "sha256-bMHEmPBHOM42R3p2bMEMbOuR9kOpS4rXLlcjcG0pYto=";
-    executable = true;
   };
+  zot = pkgs.runCommand "zot-2.1.24" { } "install -Dm755 ${zotBinary} $out/bin/zot";
   etc = config.environment.etc;
 in
 {
@@ -53,7 +54,7 @@ in
       Group = "zot";
       # Made here, after the mount, not by tmpfiles, which can run before a slow drive appears.
       ExecStartPre = "+${pkgs.coreutils}/bin/install -d -o zot -g zot -m 0750 ${storage}";
-      ExecStart = "${zot} serve /etc/zot/config.json";
+      ExecStart = "${zot}/bin/zot serve /etc/zot/config.json";
       Restart = "on-failure";
       RestartSec = 5;
       # Architecture budgets 1GB for Zot, VictoriaMetrics and VictoriaLogs together.
