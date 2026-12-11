@@ -11,7 +11,15 @@ let
     url = "https://github.com/project-zot/zot/releases/download/v2.1.24/zot-linux-arm64-minimal";
     hash = "sha256-bMHEmPBHOM42R3p2bMEMbOuR9kOpS4rXLlcjcG0pYto=";
   };
-  zot = pkgs.runCommand "zot-2.1.24" { } "install -Dm755 ${zotBinary} $out/bin/zot";
+  # The release binary asks for /lib/ld-linux-aarch64.so.1, which NixOS doesn't have.
+  zot = pkgs.stdenv.mkDerivation {
+    pname = "zot";
+    version = "2.1.24";
+    src = zotBinary;
+    dontUnpack = true;
+    nativeBuildInputs = [ pkgs.autoPatchelfHook ];
+    installPhase = "install -Dm755 $src $out/bin/zot";
+  };
   etc = config.environment.etc;
 in
 {
@@ -63,7 +71,8 @@ in
       ProtectHome = true;
       PrivateTmp = true;
       NoNewPrivileges = true;
-      ReadWritePaths = [ storage ];
+      # "-": missing on the first start, until ExecStartPre makes it.
+      ReadWritePaths = [ "-${storage}" ];
     };
   };
 
