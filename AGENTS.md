@@ -21,6 +21,7 @@ Read the doc for the area you touch before changing it. When two docs conflict, 
 | `README.md`, section "Single-Pi workflow" | Secrets, Wi-Fi image, deploys, tunnel, public URLs, test commands | Current. The source of truth for what runs. |
 | `docs/architecture.md` | Target design, hardware roles, build pipeline, decision log, open questions | Target. Wins over every doc below. |
 | Rest of `README.md` | Public pitch of the target design | Target |
+| `docs/ROADMAP.md` | Phase checklist. Tick or add items in the same change as the work. Keep the `bt-project` comment on line 1. | Current for what is done and what is next |
 | `docs/superpowers/plans/*.md` | Step-by-step implementation plans | History and intent. A plan is not proof the work landed; check the code. |
 | `docs/feedback.md`, `docs/feedback-resolutions.md` | November 2026 review and its ranked fix list | Snapshot and plan. Check the code for what landed. |
 | `docs/hosting-an-app.md` | Which Pi each app goes on, and how to deploy one today with `ship.sh` | Current. Read it before hosting another project. |
