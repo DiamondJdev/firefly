@@ -182,3 +182,27 @@ test("Nix deployment keeps stale plaintext out of the flake and preserves the ol
   assert.equal(result.backupContent, "old credential fixture");
   assert.match(result.log, /tar --no-xattrs -c/);
 });
+
+const manifest = (name) => readFileSync(new URL(name, import.meta.url), 'utf8');
+
+test('the dashboard is reachable only through Tailscale Serve', () => {
+  const dashboard = manifest('./dashboard.yaml');
+  assert.doesNotMatch(dashboard, /kind: (Service|Ingress)\n/);
+  assert.match(dashboard, /hostNetwork: true/);
+  const packageFile = JSON.parse(manifest('../dashboard/package.json'));
+  assert.match(packageFile.scripts.start, /--hostname 127\.0\.0\.1 --port 3100$/);
+  assert.match(manifest('../dashboard/Dockerfile'), /CMD \["npx", "next", "start", "-H", "127\.0\.0\.1", "-p", "3100"\]/);
+  assert.doesNotMatch(manifest('./monitoring.yaml'), /kind: Ingress\n/);
+});
+
+test('monitoring roles only read, and never Secrets or nodes/proxy', () => {
+  const roles = manifest('./monitoring.yaml').split(/^---$/m).filter((part) => /^kind: (Cluster)?Role$/m.test(part)).join('');
+  const lists = (key) => [...roles.matchAll(new RegExp(`^\\s*(?:- )?${key}: \\[(.*)\\]$`, 'gm'))].flatMap((match) => match[1].split(',').map((item) => item.trim()));
+  const verbs = lists('verbs');
+  const resources = lists('resources');
+  assert.ok(verbs.length > 0 && resources.length > 0);
+  // A list written over several lines would slip past the checks below.
+  assert.doesNotMatch(roles, /(verbs|resources):(?! \[.*\]$)/m);
+  assert.deepEqual(verbs.filter((verb) => !['get', 'list', 'watch'].includes(verb)), []);
+  assert.deepEqual(resources.filter((name) => /secret|proxy|exec|\*/.test(name)), []);
+});

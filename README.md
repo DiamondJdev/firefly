@@ -136,6 +136,12 @@ Check it from the Mac:
 curl -s https://firefly-pi.tail868a2f.ts.net:5443/v2/_catalog
 ```
 
+### Dashboard
+
+`dashboard/` is one read-only page with each app's copies, restarts, CPU and memory, plus current problems, crash logs, node load and hard drive space. It is built but not deployed yet. `deploy/monitoring.yaml` runs VictoriaMetrics, which keeps 30 days of figures on the hard drive. `nix/node-metrics.nix` reports each Pi's own load.
+
+The dashboard has no login and shows logs, so it is tailnet only: it will be at `https://firefly-pi.tail868a2f.ts.net:9443`. To see it with sample data, run `npm install` and `npm run dev:sample` in `dashboard/`. [dashboard/README.md](dashboard/README.md) covers live data and the rollout.
+
 ### Public URLs
 
 One Cloudflare Tunnel, run by `services.cloudflared` in `nix/tunnel.nix`, carries every `*.diamondjdev.me` request to Traefik on the Pi. A proxied wildcard DNS record points at the tunnel, and Cloudflare's free certificate handles HTTPS. To publish a new app, give its Ingress `host: <app>.diamondjdev.me`. Nothing changes on the Cloudflare side. Unknown hostnames get Traefik's 404.
@@ -346,7 +352,7 @@ Every pull request gets its own URL and its own fresh database. Idle previews sl
 | Signal | Tooling | Where you see it |
 |---|---|---|
 | 📜 Logs | Vector → VictoriaLogs | `pf logs -f`, dashboard tail |
-| 📈 Metrics | VictoriaMetrics + kube-state-metrics | Per-app usage vs. tier limit |
+| 📈 Metrics | VictoriaMetrics + node exporter | Per-app usage vs. tier limit |
 | 🌡️ Node health | `vcgencmd`, smart plug | Pi temps, throttling, cluster wattage and cost |
 
 ---
@@ -366,7 +372,7 @@ firefly/
 ├── waker/        # Rust · wakes sleeping previews on request
 ├── builder/      # Rust · build jobs on the arm64 builder
 ├── api/          # TypeScript · REST API + GitHub App webhooks
-├── dashboard/    # TypeScript · web UI
+├── dashboard/    # TypeScript · web UI (read-only version built)
 ├── cli/          # TypeScript · the `pf` command
 └── templates/    # Dockerfile templates per stack
 ```

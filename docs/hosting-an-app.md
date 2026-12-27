@@ -141,7 +141,7 @@ Keep `replicas: 1`, because a local-path volume can't be shared between pods. An
 
 ## Apps for the tailnet only
 
-An app with no login of its own must not get an Ingress, because every `*.diamondjdev.me` hostname is public through the tunnel. Run it with `hostNetwork: true`, bind it to `127.0.0.1`, and leave out the Service and Ingress. Point its probes at `host: 127.0.0.1`, since kubelet would otherwise probe the node's address. Then add a Tailscale Serve unit on the host, like `nix/bt-serve.nix`, which forwards tailnet HTTPS to that port. Use a port other than 80 and 443, which ServiceLB holds for Traefik. BT (`bt-assistant`, `deploy/firefly.yaml` in that repo) is the example.
+An app with no login of its own must not get an Ingress, because every `*.diamondjdev.me` hostname is public through the tunnel. Run it with `hostNetwork: true`, bind it to `127.0.0.1`, and leave out the Service and Ingress. Point its probes at `host: 127.0.0.1`, since kubelet would otherwise probe the node's address. Then add a Tailscale Serve unit on the host, like `nix/bt-serve.nix`, which forwards tailnet HTTPS to that port. Use a port other than 80 and 443, which ServiceLB holds for Traefik. BT (`bt-assistant`, `deploy/firefly.yaml` in that repo) and this repo's dashboard (`deploy/dashboard.yaml`) are the examples. Loopback ports 8080 (BT), 3100 (dashboard) and 5000 (Zot) are taken, and so are Serve ports 8443, 9443 and 5443.
 
 ## Limits
 

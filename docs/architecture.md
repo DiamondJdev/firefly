@@ -85,7 +85,7 @@ Three front doors, one backend. The git push, CLI and dashboard paths all end in
 
 1. **git push:** a GitHub App sends push and pull-request webhooks through the Cloudflare Tunnel to the API. The API queues a build and posts a commit status plus the preview URL back to the PR.
 2. **CLI:** `firefly deploy` from a project folder uploads the source tarball (no GitHub required), streams build logs, and prints the URL. It's scriptable, so coding agents can drive it.
-3. **Dashboard:** the same API calls with a UI for status, logs, env vars, tiers and redeploys.
+3. **Dashboard:** the same API calls with a UI for status, logs, env vars, tiers and redeploys. The first version (`dashboard/`) is read only and reads Kubernetes and VictoriaMetrics directly, until the API exists.
 
 **CLI commands.** The CLI ships on its own for macOS and Linux, installed as `firefly` with a short `pf` alias. `dj pf deploy` can hand off to it.
 
@@ -130,14 +130,14 @@ The home network is never exposed directly: no open ports, and the home IP stays
 - Every node's firewall allows only SSH from the LAN. k3s, flannel and Zot traffic arrive over the trusted `tailscale0` interface
 - Admin access to nodes over Tailscale; SSH keys only, defined in the NixOS flake
 
-**Access:** the dashboard and API sit behind Cloudflare Access (GitHub login, allow-list of 1). The webhook endpoint is the only bypass, verified by the GitHub App's webhook signature. The CLI authenticates with a Cloudflare Access service token.
+**Access:** the dashboard and API sit behind Cloudflare Access (GitHub login, allow-list of 1). Until Access is set up, the dashboard is tailnet only. The webhook endpoint is the only bypass, verified by the GitHub App's webhook signature. The CLI authenticates with a Cloudflare Access service token.
 
 **Secrets:** stored as Kubernetes Secrets with k3s `--secrets-encryption` enabled. k3s generates the encryption key on the server, so it never enters git, and the nightly backup keeps a copy on HDD 2. Env vars are set through the CLI and dashboard and are never baked into images.
 
 **Observability**
 
 - Logs: Vector on every node → VictoriaLogs; `firefly logs <app> -f` and a live dashboard tail
-- Metrics: VictoriaMetrics + kube-state-metrics + node-exporter; per-app CPU/RAM vs tier limit in the dashboard
+- Metrics: VictoriaMetrics + node exporter (`deploy/monitoring.yaml`); per-app CPU/RAM vs limit in the dashboard. Copies, limits and restarts come from the Kubernetes API, so kube-state-metrics waits until restart history is needed
 - Node health: Pi SoC temperature and throttling from `vcgencmd`; wattage via a smart plug. Shown as a cluster power and cost panel
 - VictoriaMetrics/Logs chosen over Prometheus/Loki for a much lighter footprint on Pis
 

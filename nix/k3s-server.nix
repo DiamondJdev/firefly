@@ -1,7 +1,10 @@
 # The only k3s server. SQLite is the default datastore, so there is no etcd.
 { controlPlaneIp }:
 {
-  imports = [ ./k3s-tailscale.nix ];
+  imports = [
+    ./k3s-tailscale.nix
+    ./node-metrics.nix
+  ];
   services.k3s = {
     enable = true;
     role = "server";

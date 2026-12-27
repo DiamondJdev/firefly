@@ -62,6 +62,7 @@
             ./tunnel.nix
             ./hdd.nix
             ./bt-serve.nix
+            ./dashboard-serve.nix
             ./zot.nix
             (import ./k3s-server.nix { inherit controlPlaneIp; })
           ];
