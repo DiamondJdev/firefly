@@ -10,7 +10,9 @@ The project is in its design phase. What runs today:
 - A USB hard drive on `firefly-pi`, mounted at `/mnt/hdd`, that holds every k3s volume. It has no backups.
 - A Zot image registry on `firefly-pi`, tailnet only, with no auth. `ship.sh` pushes to it.
 
-Everything else in the README and `docs/architecture.md` (operator, waker, builder, previews, dashboard, CLI) is planned, not built.
+Built but not deployed yet: the read-only dashboard (`dashboard/`) and the metrics it reads (`deploy/monitoring.yaml`).
+
+Everything else in the README and `docs/architecture.md` (operator, waker, builder, previews, API, CLI, and dashboard controls) is planned, not built.
 
 ## Documentation map
 
@@ -22,8 +24,11 @@ Read the doc for the area you touch before changing it. When two docs conflict, 
 | `docs/architecture.md` | Target design, hardware roles, build pipeline, decision log, open questions | Target. Wins over every doc below. |
 | Rest of `README.md` | Public pitch of the target design | Target |
 | `docs/ROADMAP.md` | Phase checklist. Tick or add items in the same change as the work. Keep the `bt-project` comment on line 1. | Current for what is done and what is next |
+| `PRODUCT.md`, `.impeccable/surfaces/` | Product facts and the design direction for UI work | Current |
+| `docs/superpowers/specs/*.md` | Approved designs behind the plans | History and intent |
 | `docs/superpowers/plans/*.md` | Step-by-step implementation plans | History and intent. A plan is not proof the work landed; check the code. |
 | `docs/feedback.md`, `docs/feedback-resolutions.md` | November 2026 review and its ranked fix list | Snapshot and plan. Check the code for what landed. |
+| `dashboard/README.md` | Dashboard commands, live data on the Mac, rollout | Current for `dashboard/` |
 | `docs/hosting-an-app.md` | How to host a project with `dj deploy`, which Pi each app goes on, and `ship.sh` for hand-written manifests | Current. Read it before hosting another project. |
 | `frontend/README.md`, `frontend/DESIGN-AUDIT.md` | Landing page commands and design rules | Current for `frontend/` |
 
@@ -40,16 +45,20 @@ Naming: the CLI is `firefly`, with a `pf` alias.
 | `nix/hdd.nix` | Hard drive mount and k3s volume path, live Pi only. k3s won't start without the drive. `hdd-rescan` brings up a drive that was still spinning up when the kernel probed it. | |
 | `nix/zot.nix` | Zot registry, live Pi only: a systemd service on `127.0.0.1:5000` with blobs in `/mnt/hdd/zot`, Tailscale Serve on 5443, and k3s's `registries.yaml` mirror to loopback | |
 | `nix/bt-serve.nix` | Tailscale Serve for BT (bt-assistant), live Pi only: tailnet HTTPS on 8443 to the pod's `127.0.0.1:8080`. BT has no Ingress. | |
+| `nix/dashboard-serve.nix` | Tailscale Serve for the dashboard, live Pi only: tailnet HTTPS on 9443 to the pod's `127.0.0.1:3100`. No Ingress. | |
+| `nix/node-metrics.nix` | Prometheus node exporter on every k3s node, port 9100, trusted interfaces only | |
 | `nix/.sops.yaml`, `nix/secrets.yaml`, `nix/tunnel-credentials.json`, `nix/k3s-agent-token.json` | sops recipients and encrypted secrets | |
 | `nix/deploy.sh [host]` | Copies tracked `nix/` files to a Pi (default `firefly-pi`) and runs `nixos-rebuild switch` for that host | |
 | `nix/build-image.sh`, `nix/prepare-image.py` | Build the private reusable Wi-Fi SD image into `.private/` | |
 | `nix/tests/` | Python unittest (runs in the `firefly-nix` builder container) and Node script tests | See README "Reusable Wi-Fi image" |
 | `deploy/ship.sh`, `deploy/landing.yaml` | Build an arm64 image, push it to `firefly-pi.tail868a2f.ts.net:5443`, apply the manifest | `node --test deploy/scripts.test.mjs nix/tests/build-image.test.mjs` (repo root) |
+| `deploy/monitoring.yaml`, `deploy/dashboard.yaml` | VictoriaMetrics with both read-only accounts, and the dashboard's Deployment | Tested by the `deploy/` command above |
+| `dashboard/` | Next.js 16 and shadcn/ui dashboard, one page, npm | `npm run dev:sample`, `npm run typecheck`, `npm test`, `npm run build` |
 | `frontend/app/` | Next.js 16 landing page, one route (`page.tsx`), npm | `npm run typecheck`, `npm test`, `npm run build` |
-| `.github/workflows/ci.yml` | CI on PRs and `main`: frontend typecheck, build and tests; deploy and Nix script tests | |
+| `.github/workflows/ci.yml` | CI on PRs and `main`: frontend and dashboard typecheck, build and tests; deploy and Nix script tests | |
 | `CLI/` | Empty placeholder for the `firefly` CLI | |
 
-The planned `operator/`, `waker/`, `builder/`, `api/`, `dashboard/` and `templates/` directories do not exist yet.
+The planned `operator/`, `waker/`, `builder/`, `api/` and `templates/` directories do not exist yet.
 
 Test notes:
 
@@ -84,11 +93,12 @@ Apps and URLs:
 
 - Keep public hostnames one label deep (`app.diamondjdev.me`, `app-pr-3.diamondjdev.me`). The free certificate does not cover `a.b.diamondjdev.me`.
 - Ship arm64 images only. `ship.sh` refuses anything else.
+- Keep the dashboard on the tailnet: no Service or Ingress, and never grant its account Secrets, `nodes/proxy` or a write verb. It has no login and shows logs.
 - Keep the registry off the LAN and the tunnel: no Ingress, and 5000 and 5443 stay out of `allowedTCPPorts`. It has no auth until Batch 6.
 
 Code:
 
-- Keep the authored frontend free of em and en dashes; `page.test.mjs` fails on them.
+- Keep the authored frontend and dashboard free of em and en dashes; `page.test.mjs` fails on them in `frontend/`.
 - Don't treat architecture.md features as existing. Check the tree first.
 
 ## Keeping this file current

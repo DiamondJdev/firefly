@@ -1,0 +1,82 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Tokens shared with frontend/app/globals.css. The dashboard has one theme, dark. */
+:root {
+  color-scheme: dark;
+  --background: #141615;
+  --foreground: #eceee5;
+  --surface: #1b1e1c;
+  --muted: #232723;
+  --muted-foreground: #b4bab1;
+  --border: #323731;
+  --input: #4a5149;
+  --primary: #d3ee98;
+  --primary-foreground: #172010;
+  --critical: #ff8f7d;
+  --critical-surface: #341d19;
+  --warning: #f0c25a;
+  --warning-surface: #2e2716;
+  /* One color per app, in an order checked for color-blind readers. Keep the order. */
+  --chart-1: #338ced;
+  --chart-2: #e76624;
+  --chart-3: #00a888;
+  --chart-4: #d28e05;
+  --chart-5: #e24d8b;
+  --chart-system: #9887ef;
+  --chart-other: #7d857b;
+  --good: #5fd08a;
+}
+
+@theme inline {
+  --font-sans: var(--font-geist), "Helvetica Neue", Arial, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--muted);
+  --color-accent-foreground: var(--foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--primary);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-critical: var(--critical);
+  --color-critical-surface: var(--critical-surface);
+  --color-warning: var(--warning);
+  --color-warning-surface: var(--warning-surface);
+  --color-good: var(--good);
+  --radius-md: 0;
+  --shadow-xs: none;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+    scrollbar-color: var(--input) transparent;
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+  button {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

@@ -33,4 +33,6 @@ Each phase ends in a gate that has to pass on real hardware, including after a n
 
 ## Phase 4: Visibility
 
-- [ ] Dashboard, live logs and metrics
+- [x] Read-only dashboard and metrics, built
+- [ ] Deploy the read-only dashboard and metrics
+- [ ] Dashboard controls and live logs

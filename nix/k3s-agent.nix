@@ -6,7 +6,10 @@
 }:
 { config, ... }:
 {
-  imports = [ ./k3s-tailscale.nix ];
+  imports = [
+    ./k3s-tailscale.nix
+    ./node-metrics.nix
+  ];
   sops.secrets.k3s-agent-token = {
     sopsFile = ./k3s-agent-token.json;
     format = "binary";
