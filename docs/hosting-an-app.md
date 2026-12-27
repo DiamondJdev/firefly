@@ -2,6 +2,25 @@
 
 Read this before you put a project on the cluster. It covers what works today. The `pf deploy` flow in the README and `docs/architecture.md` is planned and does not exist yet.
 
+## Start here: `dj deploy`
+
+If the project runs with docker compose, use `dj deploy` from the [djCLI](https://github.com/DiamondJdev/djCLI) repo. It needs no manifest and no checkout of this repo. Save the server once:
+
+```bash
+dj deploy host add firefly --ssh firefly-pi --domain diamondjdev.me --registry firefly-pi.tail868a2f.ts.net:5443
+```
+
+Then, from the project's folder:
+
+```bash
+dj deploy doctor   # says what would stop a deploy
+dj deploy up       # prints https://<name>.diamondjdev.me
+```
+
+Each project gets its own namespace, and other projects can't reach it. Env values go into Kubernetes Secrets. `dj deploy status`, `logs`, `rollback` and `down` manage it afterwards.
+
+The rest of this page is for apps that need a hand-written manifest and `ship.sh`: tailnet-only apps, cron jobs, host networking, or more than one container in a pod.
+
 ## Which Pi your app goes on
 
 Every app goes on `firefly-pi` for now. `deploy/ship.sh` pushes your image to the Zot registry on `firefly-pi` (`firefly-pi.tail868a2f.ts.net:5443`), and k3s pulls it from there. Other nodes should be able to pull through Tailscale Serve, but none has tried yet, so keep pinning apps to `firefly-pi`.
@@ -148,7 +167,7 @@ An app with no login of its own must not get an Ingress, because every `*.diamon
 - Hostnames stay one label deep: `myapp.diamondjdev.me` works and `myapp.pf.diamondjdev.me` fails HTTPS. The free certificate covers `*.diamondjdev.me` only.
 - `firefly-pi` has 8GB of RAM and runs everything, so keep requests and limits small. The landing page asks for 128Mi and is capped at 256Mi.
 - Volumes have no backups. If the hard drive dies, their data is gone. If the drive is missing at boot, k3s stays down and every app is offline until it's back.
-- There is no tooling for app secrets yet. Don't put secrets in the manifest. Ask the owner how to handle them.
+- `dj deploy` stores env values as Secrets. `ship.sh` has no tooling for them: don't put secrets in the manifest, and ask the owner how to handle them.
 - The registry is tailnet only with no auth, and it keeps every tag you push. A redeploy sends only the layers that changed.
 
 ## Checking on the app
