@@ -28,8 +28,8 @@ Read the doc for the area you touch before changing it. When two docs conflict, 
 | `docs/superpowers/specs/*.md` | Approved designs behind the plans | History and intent |
 | `docs/superpowers/plans/*.md` | Step-by-step implementation plans | History and intent. A plan is not proof the work landed; check the code. |
 | `docs/feedback.md`, `docs/feedback-resolutions.md` | November 2026 review and its ranked fix list | Snapshot and plan. Check the code for what landed. |
-| `docs/hosting-an-app.md` | Which Pi each app goes on, and how to deploy one today with `ship.sh` | Current. Read it before hosting another project. |
 | `dashboard/README.md` | Dashboard commands, live data on the Mac, rollout | Current for `dashboard/` |
+| `docs/hosting-an-app.md` | How to host a project with `dj deploy`, which Pi each app goes on, and `ship.sh` for hand-written manifests | Current. Read it before hosting another project. |
 | `frontend/README.md`, `frontend/DESIGN-AUDIT.md` | Landing page commands and design rules | Current for `frontend/` |
 
 Naming: the CLI is `firefly`, with a `pf` alias.
@@ -70,6 +70,7 @@ Test notes:
 Live infrastructure:
 
 - Ask first before running anything that reaches `firefly-pi` or Cloudflare: `nix/deploy.sh`, `deploy/ship.sh`, `ssh firefly-pi`, `cloudflared tunnel ...`, `sops updatekeys`. Approval covers one run.
+- `dj deploy` is the exception. Being asked to host a project covers `dj deploy doctor`, `up`, `status`, `logs` and `rollback` for that project. Ask before `dj deploy down --delete-data` and `--adopt`.
 - Never flash `firefly-pi` or an agent config. Only `bash nix/build-image.sh` makes a flashable image, from `firefly-pi-image`. Flash it with `zstd -dc | sudo dd` as the README shows; Raspberry Pi Imager wrote a blank card from it. A fresh card can't decrypt the tunnel secret, and sops-nix then installs no secrets, Wi-Fi included.
 - The Pi's kubeconfig is root-only. Use `sudo k3s kubectl` there.
 - Deploy `firefly-pi` to one Pi only. A second Pi on the same tunnel takes a share of public traffic on a separate cluster.
