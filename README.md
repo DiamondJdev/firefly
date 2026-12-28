@@ -138,9 +138,9 @@ curl -s https://firefly-pi.tail868a2f.ts.net:5443/v2/_catalog
 
 ### Dashboard
 
-`dashboard/` is one read-only page with each app's copies, restarts, CPU and memory, plus current problems, crash logs, node load and hard drive space. It is built but not deployed yet. `deploy/monitoring.yaml` runs VictoriaMetrics, which keeps 30 days of figures on the hard drive. `nix/node-metrics.nix` reports each Pi's own load.
+`dashboard/` is one read-only page with each app's copies, restarts, CPU and memory, plus current problems, crash logs, node load and hard drive space. `deploy/monitoring.yaml` runs VictoriaMetrics, which keeps 30 days of figures on the hard drive. `nix/node-metrics.nix` reports each Pi's own load.
 
-The dashboard has no login and shows logs, so it is tailnet only: it will be at `https://firefly-pi.tail868a2f.ts.net:9443`. To see it with sample data, run `npm install` and `npm run dev:sample` in `dashboard/`. [dashboard/README.md](dashboard/README.md) covers live data and the rollout.
+The dashboard has no login and shows logs, so it is tailnet only: it is at `https://firefly-pi.tail868a2f.ts.net:9443`. To see it with sample data, run `npm install` and `npm run dev:sample` in `dashboard/`. [dashboard/README.md](dashboard/README.md) covers live data and the rollout.
 
 ### Public URLs
 

@@ -66,6 +66,12 @@ deploy/ship.sh dashboard dashboard deploy/dashboard.yaml
 
 The page is then at https://firefly-pi.tail868a2f.ts.net:9443 for any device on the tailnet. CPU figures take about a minute to appear. Later changes to the page need only the last command.
 
+The first pull of a new image takes several minutes, because k3s unpacks it onto the SD card. `ship.sh` can lose its connection or time out while that happens. Check on the pod before you run it again:
+
+```bash
+ssh firefly-pi sudo k3s kubectl get pods -l app=dashboard
+```
+
 ## Settings
 
 | Variable | Meaning |
