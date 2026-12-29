@@ -9,8 +9,7 @@ The project is in its design phase. What runs today:
 - The landing page (`frontend/`), shipped to that Pi as an arm64 image.
 - A USB hard drive on `firefly-pi`, mounted at `/mnt/hdd`, that holds every k3s volume. It has no backups.
 - A Zot image registry on `firefly-pi`, tailnet only, with no auth. `ship.sh` pushes to it.
-
-Built but not deployed yet: the read-only dashboard (`dashboard/`) and the metrics it reads (`deploy/monitoring.yaml`).
+- The read-only dashboard (`dashboard/`) and the metrics it reads (`deploy/monitoring.yaml`), tailnet only, on `firefly-pi`. `firefly-pi-2` still needs a Nix deploy before it reports its own load.
 
 Everything else in the README and `docs/architecture.md` (operator, waker, builder, previews, API, CLI, and dashboard controls) is planned, not built.
 

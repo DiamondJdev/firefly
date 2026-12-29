@@ -33,6 +33,6 @@ Each phase ends in a gate that has to pass on real hardware, including after a n
 
 ## Phase 4: Visibility
 
-- [x] Read-only dashboard and metrics, built
-- [ ] Deploy the read-only dashboard and metrics
+- [x] Read-only dashboard and metrics
+- [ ] Node metrics on Pi #2. It was offline when the dashboard was deployed.
 - [ ] Dashboard controls and live logs
